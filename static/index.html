@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="hi" data-root-path="{{ root_path }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>नामांतरण सहायक</title>
+  <link rel="stylesheet" href="{{ root_path }}/style.css">
+  <script src="{{ root_path }}/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div><p class="eyebrow">कार्य-प्रवाह अभ्यास · वाराणसी</p><h1>नामांतरण सहायक</h1></div>
+    <button id="logout" class="subtle" type="button" hidden>बाहर जाएँ</button>
+  </header>
+  <main>
+    <div class="notice"><strong>केवल काल्पनिक डेमो।</strong> असली आवेदक या भूमि की जानकारी न लिखें। यह सरकारी पोर्टल से जुड़ा नहीं है, न ही आदेश जारी करता या खतौनी बदलता है। नामांतरण से स्वामित्व सिद्ध नहीं होता।</div>
+    <div id="message" role="status" aria-live="polite"></div>
+    <section id="login-view" class="login card" aria-labelledby="login-heading">
+      <p class="eyebrow">अधिकारी डेमो</p><h2 id="login-heading">कार्यस्थल में प्रवेश</h2>
+      <p class="muted">पंजीकृत विक्रय के मामलों की जाँच और समीक्षा का अभ्यास करें।</p>
+      <form id="login-form">
+        <label for="username">उपयोगकर्ता नाम</label><input id="username" name="username" autocomplete="username" required>
+        <label for="password">पासवर्ड</label><input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button type="submit">प्रवेश करें</button>
+      </form>
+    </section>
+    <section id="workspace" hidden>
+      <div class="workspace-heading"><div><p class="eyebrow">मामलों की सूची</p><h2>कार्य सूची</h2><p class="muted">दर्ज चिंता वाले मामले पहले हैं। यह डेमो प्राथमिकता है, कानूनी समय-सीमा नहीं।</p></div><div class="heading-actions"><button id="new-case" class="secondary" type="button">काल्पनिक नमूना जोड़ें</button><button id="refresh" class="secondary" type="button">सूची ताज़ा करें</button></div></div>
+      <p class="muted sample-note">नया मामला एक तय काल्पनिक नमूने की प्रति है। डेमो सभी परीक्षकों के साथ साझा है; कुल ५० मामलों की सीमा है।</p>
+      <div class="layout">
+        <section class="card queue" aria-labelledby="queue-heading"><div class="section-heading"><h3 id="queue-heading">मामले</h3><span id="case-count" class="count"></span></div><div id="case-list"></div></section>
+        <section id="case-panel" class="card case-panel" aria-label="मामले का विवरण"><div class="empty">विवरण देखने के लिए कोई मामला चुनें।</div></section>
+      </div>
+    </section>
+  </main>
+  <footer>केवल अभ्यास के लिए। वास्तविक प्रक्रिया, कानूनी स्थिति और अधिकारी की भूमिका की पुष्टि अभी बाकी है।</footer>
+</body>
+</html>

@@ -1,0 +1,17 @@
+[project]
+name = "namantaran-sahayak"
+version = "0.1.0"
+description = "Hindi demonstration workflow for land mutation review"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115,<1",
+    "uvicorn>=0.34,<1",
+    "jinja2>=3.1,<4",
+    "python-dotenv>=1,<2",
+]
+
+[dependency-groups]
+dev = ["httpx>=0.28,<1"]
+
+[tool.uv]
+package = false

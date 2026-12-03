@@ -1,0 +1,15 @@
+# Public aggregate context: sale-based land mutation
+
+Research check: 3 December 2026. **No directly verified, current count or processing-time baseline specific to registered-sale mutations in Varanasi was found.** These figures should not be used to claim local prevalence, to promise a time reduction, or as evidence that the demo changes outcomes.
+
+## Candidate public sources and limitations
+
+| Source | What was observable | What it does not establish |
+| --- | --- | --- |
+| [UP RCCMS e-mutation dashboard](https://vaad.up.gov.in/mutation_dashboard.aspx) | A search-indexed extract labels the statewide dashboard as cases registered under section 34 of the UP Revenue Code. Its extract shows 1,551,309 total, 1,403,755 disposed and 147,554 pending in headline cards. A separate statistics table shows 1,400,216 received, 1,254,571 disposed and 145,645 pending; it displays “Data updated as on: 01-12-2026 12:35:52 AM”, plus average 39 and median 40 days. | The live page could not be opened by the research tool, so these are **unverified search-indexed values**, not a reliable live measurement. The extract does not explain the different populations or date filters for the two sets, the time metric's cohort or endpoints, or whether days are calendar or working days. It does not isolate registered-sale cases or Varanasi. Do not equate its displayed 45-day figure with a verified legal deadline for every case. |
+| [RCCMS Varanasi district revenue-court dashboard, 2026](https://vaad.up.gov.in/Dm_Dash_Revenue_Sample.aspx?dist=MTg3&div=MTQ%3D&state=MDk%3D&yr=2026) | An indexed extract identifies a district-level table of revenue court cases with a 31 December 2025 baseline and flows from 1 January 2026. | It concerns revenue court cases generally, not sale mutations. Its indexed summary displays internally unclear total/disposed counts and no verifiable as-of date; direct page access and definitions must be checked before using figures. Do not compare it with the statewide mutation dashboard or calculate sale-specific rates from it. |
+| [RCCMS section 34 online application guide](https://vaad.up.gov.in/pdf/online_mutation_manual.pdf) | The public guide describes a registry-office and deed lookup and automatic registration of the application in the tehsildar court. | This confirms a documented digital workflow, not present-day adoption, performance or every case route. Registered-sale transfer, inheritance and consolidation-related cases must not be conflated. |
+
+## Next validation step
+
+When access is available, capture the live dashboard with the selected filters and timestamp, obtain its definitions from the data owner, and request a district/tehsil breakdown specifically for registered-sale section 34 cases, including cohort dates, pending-age distribution, holidays/calendar rules and application-to-order versus order-to-record-entry intervals. A baseline from authorized, consented field observation is still needed before proposing or assessing a percentage improvement. Avoid individual records in the public demo.

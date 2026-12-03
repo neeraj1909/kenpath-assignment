@@ -1,0 +1,23 @@
+[Unit]
+Description=Namantaran Sahayak synthetic reviewer demo
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Code/kenpath_assignment
+Environment=APP_HOST=127.0.0.1
+Environment=APP_PORT=18763
+Environment=APP_DB_PATH=%h/.local/share/namantaran-sahayak/cases.sqlite3
+Environment=APP_COOKIE_SECURE=1
+EnvironmentFile=%h/.config/namantaran-sahayak/demo.env
+ExecStartPre=/usr/bin/mkdir -p %h/.local/share/namantaran-sahayak
+ExecStart=%h/Code/kenpath_assignment/.venv/bin/python -m app.server
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=default.target
