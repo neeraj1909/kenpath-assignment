@@ -372,7 +372,7 @@ def index(request: Request):
 
 @app.get('/{path:path}')
 def assets(path: str):
-    names = {'app.js': 'app.js', 'style.css': 'style.css'}
+    names = {'app.js': 'app.js', 'style.css': 'style.css', 'privacy.html': 'privacy.html'}
     filename = names.get(path)
     if not filename or not (STATIC / filename).is_file():
         return error(404, 'पृष्ठ नहीं मिला।')
