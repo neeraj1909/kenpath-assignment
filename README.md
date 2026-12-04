@@ -1,6 +1,8 @@
 # नामांतरण सहायक
 
-A Hindi-first **local demonstration** of an officer's review of a registered-sale land mutation application in rural Uttar Pradesh. The cases are fictional. This is a learning project: it is not connected to RCCMS, Bhulekh or a government office; it cannot file an application, issue an official order, update खतौनी or establish land ownership. Do not enter real applicant or land records.
+A Hindi-first **demonstration** of an officer's review of a registered-sale land mutation application in rural Uttar Pradesh. The cases are fictional. This is a learning project: it is not connected to RCCMS, Bhulekh or a government office; it cannot file an application, issue an official order, update खतौनी or establish land ownership. Do not enter real applicant or land records.
+
+The reviewer demo is available at [mutation.neeraj1909.dev](https://mutation.neeraj1909.dev/). Reviewer credentials are provided separately. The demo runs on an Ubuntu VM, so availability depends on the VM and its network connection.
 
 ## Why this problem 
 
@@ -62,7 +64,7 @@ export APP_PASSWORD='choose-a-local-demo-password'
 uv run --locked python -m app.server
 ```
 
-Open <http://127.0.0.1:8000> and sign in with those values. `APP_PORT` changes the local port. `APP_DB_PATH` changes the database path; the default is `data/cases.sqlite3`. The server binds to loopback by default. A public deployment still needs HTTPS, secure session and access controls, persistent storage, suitable server configuration and an independent security review; it has not yet been deployed.
+Open <http://127.0.0.1:8000> and sign in with those values. `APP_PORT` changes the local port. `APP_DB_PATH` changes the database path; the default is `data/cases.sqlite3`. The server binds to loopback by default. The public demo uses HTTPS and persistent storage, but its shared login and in-memory limits are not a substitute for production identity controls or an independent security review.
 
 ## Tests
 
@@ -86,6 +88,6 @@ Separately measure total elapsed time, including notice and hearing periods and 
 
 - Synthetic prototype only; no official integration, issued certificate, ownership determination or legal decision.
 - Officer-side RCCMS capabilities, current procedures and local legal applicability remain unverified.
-- Synthetic OpenAI calls succeeded at all three stages, but subsequent checks also exposed a fabricated action and a language issue. Broader Hindi quality, consistency, cost and deployed availability remain unverified. No deployed link or public reviewer credentials have been established.
-- Before submission, publish a reviewer-accessible repository, deploy the app over HTTPS with persistent demo storage and provide reviewer credentials separately. Do not commit credentials or real case data.
+- Synthetic OpenAI calls succeeded at all three stages over the public route. One review-stage request returned unavailable before a later retry succeeded. Earlier checks also exposed a fabricated action and a language issue. Broader Hindi quality, consistency and cost remain unverified.
+- All reviewers share demo state and login. The VM must remain online; AI calls may incur charges. Do not commit credentials or enter real case data.
 - Real-case use requires appropriate authority, privacy controls, a validated workflow, accurate current rules and an appropriate security assessment.
