@@ -1,5 +1,6 @@
 """Explicit demo transitions; these are not legal determinations."""
 from .db import detail, history_label
+from .comparison import compare_plot
 
 
 class WorkflowError(Exception):
@@ -13,7 +14,8 @@ def transition(db, case_id, data, actor):
         raise WorkflowError('अनुरोध सही नहीं है।')
     version, action = data.get('version'), data.get('action')
     if type(version) is not int or action not in (
-            'advance', 'save', 'approve', 'reject', 'return', 'return_for_correction', 'record_resubmission'):
+            'advance', 'save', 'approve', 'reject', 'return', 'return_for_correction', 'record_resubmission',
+            'record_comparison'):
         raise WorkflowError('कार्य या संस्करण सही नहीं है।')
     reason = data.get('reason', '')
     if not isinstance(reason, str) or len(reason) > 2000:
@@ -22,6 +24,8 @@ def transition(db, case_id, data, actor):
     if not reason:
         if action == 'record_resubmission':
             raise WorkflowError('प्राप्त जवाब का विवरण लिखें।')
+        if action == 'record_comparison':
+            raise WorkflowError('मिलान पर अपनी टिप्पणी लिखें।')
         if action in ('approve', 'reject', 'return', 'return_for_correction'):
             raise WorkflowError('निर्णय या वापसी का कारण लिखें।')
     limits = {'notice_status': ('unknown', 'verified'), 'objection': ('unknown', 'none', 'present', 'resolved'),
@@ -34,6 +38,22 @@ def transition(db, case_id, data, actor):
         if current['version'] != version:
             raise WorkflowError('प्रकरण बदल गया है। फिर से खोलें।', 409)
         status = current['status']
+        if action == 'record_comparison':
+            if status not in ('intake', 'inquiry', 'review'):
+                raise WorkflowError('इस चरण में यह कार्य उपलब्ध नहीं है।', 409)
+            if set(data) - {'version', 'action', 'reason'}:
+                raise WorkflowError('मिलान टिप्पणी के साथ अन्य जानकारी न बदलें।')
+            deed, record = current['deed_plot'], current['record_plot']
+            comparison = {'match': 'दर्ज विवरण समान', 'different': 'अलग विवरण',
+                          'unknown': 'जानकारी अधूरी'}[compare_plot(deed, record)]
+            summary = (f'दर्ज विवरण का मिलान: {comparison}; विलेख गाटा: {deed or "अज्ञात"}; '
+                       f'अभिलेख गाटा: {record or "अज्ञात"}; अधिकारी की टिप्पणी: {reason}')
+            db.execute('UPDATE cases SET version=version+1 WHERE id=?', (case_id,))
+            db.execute('INSERT INTO events(case_id,actor,action,detail) VALUES (?,?,?,?)',
+                       (case_id, actor, action, summary))
+            result = detail(db, case_id)
+            db.commit()
+            return result
         transitions = {('intake', 'advance'): 'inquiry', ('inquiry', 'advance'): 'review',
                        ('inquiry', 'save'): 'inquiry',
                        ('review', 'approve'): 'approved', ('review', 'reject'): 'rejected',

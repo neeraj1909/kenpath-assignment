@@ -7,6 +7,7 @@ import sqlite3
 import time
 from collections import deque
 from contextlib import asynccontextmanager, closing
+from datetime import date
 from pathlib import Path
 from typing import Annotated
 
@@ -14,17 +15,18 @@ import uvicorn
 from dotenv import load_dotenv
 from fastapi import FastAPI, Path as PathParam, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
 
-from . import ai, db, workflow
+from . import ai, db, google_auth, workflow
 
 load_dotenv(Path(__file__).resolve().parent.parent / '.env', override=False)
 
 STATIC = Path(__file__).resolve().parent.parent / 'static'
 templates = Jinja2Templates(directory=STATIC)
 SESSIONS = {}
+SESSION_ACTORS = {}
 LOGIN_FAILURES = {}
 ASSIST_REQUESTS = deque()
 ASSIST_ACTIVE = 0
@@ -55,6 +57,8 @@ async def lifespan(app):
     db.initialize(app.state.db_path)
     yield
     SESSIONS.clear()
+    SESSION_ACTORS.clear()
+    google_auth.TRANSACTIONS.clear()
     LOGIN_FAILURES.clear()
     ASSIST_REQUESTS.clear()
     ASSIST_ACTIVE = 0
@@ -74,8 +78,33 @@ def session(request):
     expiry = SESSIONS.get(token, 0)
     if expiry <= time.monotonic():
         SESSIONS.pop(token, None)
+        SESSION_ACTORS.pop(token, None)
         return None
     return token
+
+
+def actor_for(request):
+    return SESSION_ACTORS.get(session(request), app.state.username)
+
+
+def create_session(request, actor, response):
+    now = time.monotonic()
+    old = session(request)
+    for token, expiry in list(SESSIONS.items()):
+        if expiry <= now:
+            SESSIONS.pop(token, None)
+            SESSION_ACTORS.pop(token, None)
+    if not old and len(SESSIONS) >= SESSION_LIMIT:
+        return error(429, 'अभी बहुत से उपयोगकर्ता लॉग इन हैं। कुछ समय बाद कोशिश करें।')
+    if old:
+        SESSIONS.pop(old, None)
+        SESSION_ACTORS.pop(old, None)
+    token = secrets.token_urlsafe(32)
+    SESSIONS[token] = now + SESSION_SECONDS
+    SESSION_ACTORS[token] = actor
+    response.set_cookie(SESSION_COOKIE, token, httponly=True, samesite='strict',
+                        secure=os.getenv('APP_COOKIE_SECURE') == '1', path='/', max_age=SESSION_SECONDS)
+    return response
 
 
 def same_origin(request):
@@ -171,19 +200,41 @@ async def login(request: Request):
         LOGIN_FAILURES[peer] = [*failures, now]
         return error(401, 'लॉग इन जानकारी सही नहीं है।')
     LOGIN_FAILURES.pop(peer, None)
-    old = session(request)
-    for token, expiry in list(SESSIONS.items()):
-        if expiry <= now:
-            SESSIONS.pop(token, None)
-    if not old and len(SESSIONS) >= SESSION_LIMIT:
-        return error(429, 'अभी बहुत से उपयोगकर्ता लॉग इन हैं। कुछ समय बाद कोशिश करें।')
-    if old:
-        SESSIONS.pop(old, None)
-    token = secrets.token_urlsafe(32)
-    SESSIONS[token] = time.monotonic() + SESSION_SECONDS
-    response = JSONResponse({'ok': True})
-    response.set_cookie(SESSION_COOKIE, token, httponly=True, samesite='strict',
-                        secure=os.getenv('APP_COOKIE_SECURE') == '1', path='/', max_age=SESSION_SECONDS)
+    return create_session(request, app.state.username, JSONResponse({'ok': True}))
+
+
+@app.get('/api/auth/config')
+def auth_config():
+    return {'google_enabled': google_auth.config() is not None}
+
+
+@app.get('/auth/google/start')
+def google_start():
+    result = google_auth.start()
+    if not result:
+        return error(503, 'Google प्रवेश अभी उपलब्ध नहीं है। पासवर्ड का उपयोग करें।')
+    browser, url = result
+    response = RedirectResponse(url, status_code=302)
+    response.set_cookie(google_auth.COOKIE, browser, httponly=True, samesite='lax',
+                        secure=os.getenv('APP_COOKIE_SECURE') == '1',
+                        path='/auth/google/callback', max_age=google_auth.LIFETIME)
+    return response
+
+
+@app.get('/auth/google/callback')
+async def google_callback(request: Request):
+    entry = google_auth.consume(request.cookies.get(google_auth.COOKIE), request.query_params.get('state'))
+    if not entry or request.query_params.get('error') or not request.query_params.get('code'):
+        response = error(400, 'Google प्रवेश पूरा नहीं हुआ। फिर प्रयास करें या पासवर्ड का उपयोग करें।')
+    else:
+        verified = await google_auth.exchange(request.query_params['code'], entry)
+        # A session-scoped label avoids exposing a stable Google ID in the
+        # shared demo's case history.
+        actor = 'Google-' + secrets.token_hex(4)
+        response = (create_session(request, actor, RedirectResponse('/', status_code=303)) if verified else
+                    error(401, 'Google प्रवेश सत्यापित नहीं हुआ। पासवर्ड का उपयोग करें।'))
+    response.delete_cookie(google_auth.COOKIE, path='/auth/google/callback', httponly=True,
+                           samesite='lax', secure=os.getenv('APP_COOKIE_SECURE') == '1')
     return response
 
 
@@ -194,6 +245,7 @@ async def logout(request: Request):
     if not token:
         return error(401, 'पहले लॉग इन करें।')
     SESSIONS.pop(token, None)
+    SESSION_ACTORS.pop(token, None)
     response = JSONResponse({'ok': True})
     response.delete_cookie(SESSION_COOKIE, path='/', httponly=True, samesite='strict',
                            secure=os.getenv('APP_COOKIE_SECURE') == '1')
@@ -213,7 +265,7 @@ async def new_demo_case(request: Request):
 
     def create():
         with closing(db.connect(app.state.db_path)) as conn:
-            return db.create_demo_case(conn, app.state.username)
+            return db.create_demo_case(conn, actor_for(request))
 
     result = await run_in_threadpool(create)
     if result is None:
@@ -230,6 +282,39 @@ def cases(request: Request):
         return {'cases': rows}
 
 
+@app.post('/api/cases', status_code=201)
+async def new_case(request: Request):
+    require_session(request)
+    data = await json_body(request)
+    fields = {'applicant', 'village', 'deed_plot', 'record_plot', 'seller', 'buyer',
+              'registration_reference', 'registration_date'}
+    if set(data) - fields - {'fictional_acknowledged'} or data.get('fictional_acknowledged') is not True:
+        return error(400, 'केवल काल्पनिक प्रकरण की जानकारी भरें।')
+    values = {}
+    for field in fields:
+        value = data.get(field, '')
+        if not isinstance(value, str) or len(value) > 200 or any(ord(char) < 32 for char in value):
+            return error(400, 'प्रकरण की जानकारी सही नहीं है।')
+        values[field] = value.strip()
+    if not values['applicant'] or not values['village'] or not (values['deed_plot'] or values['record_plot']):
+        return error(400, 'आवेदक, गाँव और कम से कम एक गाटा संख्या भरें।')
+    if values['registration_date']:
+        try:
+            if date.fromisoformat(values['registration_date']).isoformat() != values['registration_date']:
+                raise ValueError()
+        except ValueError:
+            return error(400, 'पंजीकरण की तारीख सही नहीं है।')
+
+    def create():
+        with closing(db.connect(app.state.db_path)) as conn:
+            return db.create_case(conn, actor_for(request), values)
+
+    result = await run_in_threadpool(create)
+    if result is None:
+        return error(429, 'डेमो प्रकरणों की सीमा पूरी हो गई है।')
+    return result
+
+
 @app.get('/api/cases/{case_id}')
 def case_detail(case_id: CaseId, request: Request):
     require_session(request)
@@ -244,7 +329,7 @@ async def transition(case_id: CaseId, request: Request):
     data = await json_body(request)
     def apply_transition():
         with closing(db.connect(app.state.db_path)) as conn:
-            return workflow.transition(conn, case_id, data, app.state.username)
+            return workflow.transition(conn, case_id, data, actor_for(request))
     return await run_in_threadpool(apply_transition)
 
 
@@ -297,7 +382,7 @@ def assets(path: str):
 def main():
     uvicorn.run('app.server:app', host=os.getenv('APP_HOST', '127.0.0.1'),
                 port=int(os.getenv('APP_PORT', os.getenv('PORT', '8000'))), workers=1,
-                proxy_headers=False)
+                proxy_headers=False, access_log=False)
 
 
 if __name__ == '__main__':

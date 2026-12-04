@@ -23,12 +23,33 @@
         <label for="password">पासवर्ड</label><input id="password" name="password" type="password" autocomplete="current-password" required>
         <button type="submit">प्रवेश करें</button>
       </form>
+      <a id="google-login" class="google-login secondary" href="{{ root_path }}/auth/google/start" hidden>Google से प्रवेश करें</a>
     </section>
     <section id="workspace" hidden>
-      <div class="workspace-heading"><div><p class="eyebrow">मामलों की सूची</p><h2>कार्य सूची</h2><p class="muted">दर्ज चिंता वाले मामले पहले हैं। यह डेमो प्राथमिकता है, कानूनी समय-सीमा नहीं।</p></div><div class="heading-actions"><button id="new-case" class="secondary" type="button">काल्पनिक नमूना जोड़ें</button><button id="refresh" class="secondary" type="button">सूची ताज़ा करें</button></div></div>
-      <p class="muted sample-note">नया मामला एक तय काल्पनिक नमूने की प्रति है। डेमो सभी परीक्षकों के साथ साझा है; कुल ५० मामलों की सीमा है।</p>
+      <div class="workspace-heading"><div><p class="eyebrow">मामलों की सूची</p><h2>कार्य सूची</h2><p class="muted">दर्ज चिंता वाले मामले पहले हैं। यह डेमो प्राथमिकता है, कानूनी समय-सीमा नहीं।</p></div><div class="heading-actions"><button id="open-case-form" type="button">नया काल्पनिक मामला</button><button id="new-case" class="secondary" type="button">काल्पनिक नमूना जोड़ें</button><button id="refresh" class="secondary" type="button">सूची ताज़ा करें</button></div></div>
+      <p class="muted sample-note">नमूना एक तय काल्पनिक मामले की प्रति है। डेमो सभी परीक्षकों के साथ साझा है; कुल ५० मामलों की सीमा है।</p>
+      <section id="new-case-section" class="card case-form" aria-labelledby="new-case-heading" hidden>
+        <h3 id="new-case-heading" tabindex="-1">नया काल्पनिक मामला</h3>
+        <p class="warning">केवल अभ्यास के लिए काल्पनिक नाम और विवरण भरें। असली व्यक्ति, दस्तावेज़ या भूमि की जानकारी न लिखें।</p>
+        <form id="new-case-form">
+          <div class="case-form-grid">
+            <div><label for="new-applicant">आवेदक का काल्पनिक नाम *</label><input id="new-applicant" name="applicant" maxlength="120" required></div>
+            <div><label for="new-village">काल्पनिक गाँव *</label><input id="new-village" name="village" maxlength="120" required></div>
+            <div><label for="new-seller">विक्रेता का काल्पनिक नाम</label><input id="new-seller" name="seller" maxlength="120"></div>
+            <div><label for="new-buyer">खरीदार का काल्पनिक नाम</label><input id="new-buyer" name="buyer" maxlength="120"></div>
+            <div><label for="new-deed-plot">विलेख में दर्ज काल्पनिक गाटा संख्या</label><input id="new-deed-plot" name="deed_plot" maxlength="100" aria-describedby="new-plot-help"></div>
+            <div><label for="new-record-plot">भूमि अभिलेख में दर्ज काल्पनिक गाटा संख्या</label><input id="new-record-plot" name="record_plot" maxlength="100" aria-describedby="new-plot-help"></div>
+            <div><label for="new-registration-reference">काल्पनिक रजिस्ट्री संख्या</label><input id="new-registration-reference" name="registration_reference" maxlength="120"></div>
+            <div><label for="new-registration-date">काल्पनिक रजिस्ट्री दिनांक</label><input id="new-registration-date" name="registration_date" type="date"></div>
+          </div>
+          <p id="new-plot-help" class="muted help">विलेख या भूमि अभिलेख में से कम से कम एक गाटा संख्या भरें। ये जानकारी स्वयं दर्ज की गई है, सरकारी रिकॉर्ड से सत्यापित नहीं है।</p>
+          <label class="check-label" for="new-fictional"><input id="new-fictional" name="fictional_acknowledged" type="checkbox" required> मैं पुष्टि करता/करती हूँ कि यह जानकारी काल्पनिक है।</label>
+          <div class="actions"><button type="submit">मामला जोड़ें</button><button id="cancel-case-form" class="secondary" type="button">रद्द करें</button></div>
+          <p id="new-case-status" class="inline-status" role="status" aria-live="polite"></p>
+        </form>
+      </section>
       <div class="layout">
-        <section class="card queue" aria-labelledby="queue-heading"><div class="section-heading"><h3 id="queue-heading">मामले</h3><span id="case-count" class="count"></span></div><div id="case-list"></div></section>
+        <section class="card queue" aria-labelledby="queue-heading"><div class="section-heading"><h3 id="queue-heading">मामले</h3><span id="case-count" class="count"></span></div><label class="queue-filter-label" for="stage-filter">चरण के अनुसार देखें</label><select id="stage-filter"><option value="all">सभी चरण</option><option value="intake">आवेदन जाँच</option><option value="inquiry">जाँच और नोटिस</option><option value="review">अधिकारी समीक्षा</option><option value="returned_correction">सुधार का जवाब प्रतीक्षित</option><option value="approved">स्वीकृत</option><option value="rejected">अस्वीकृत</option></select><div id="case-list"></div></section>
         <section id="case-panel" class="card case-panel" aria-label="मामले का विवरण"><div class="empty">विवरण देखने के लिए कोई मामला चुनें।</div></section>
       </div>
     </section>

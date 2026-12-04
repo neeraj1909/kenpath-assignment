@@ -24,7 +24,7 @@ The demo uses safeguards for unknown or exceptional cases and keeps the reasoned
 
 The single notice-status field is a coarse demo check: it does not separately establish issuance, publication, service or hearing, and is not proof of legal compliance. The correction-and-resubmission path is a prototype interaction, not a verified description of the official portal's procedure.
 
-The interface supports saving inquiry information without leaving that stage, recording an objection as resolved with a reason or a new inquiry note, and adding a fresh fictional intake case. Every new case is a copy of a fixed fictional sample; there is no case-entry or document-upload feature. New cases are appended rather than resetting other reviewers' work, with a 50-case demo limit.
+The interface supports saving inquiry information without leaving that stage and recording an objection as resolved with a reason or a new inquiry note. Reviewers can add a fixed fictional sample or enter a distinct fictional case, including separately labelled deed and land-record plot numbers. The app compares those entered numbers and labels a match, difference or missing information; an officer can record a comparison comment in the history. These are user-entered values, not verified government records. There is no document upload. Cases are appended rather than resetting other reviewers' work, with a shared 50-case demo limit.
 
 ## AI assistance
 
@@ -50,8 +50,8 @@ The selected model must be available to your API account. `.env` is ignored by G
 - **One application:** [FastAPI](app/server.py) serves the API and renders the Hindi interface using a Jinja template, with CSS and JavaScript for interactive controls. A single service keeps the small demo straightforward to run.
 - **Durable, reviewable state:** [SQLite](app/db.py) stores synthetic cases and their history on the VM. [Workflow rules](app/workflow.py) commit each transition and its history event in one transaction, and a version check rejects stale changes. This prevents a case update from silently losing its corresponding event or overwriting another reviewer's newer change.
 - **AI as a draft assistant:** [The model adapter](app/ai.py) sends saved case context to OpenAI without tools or database write access. It returns an unavailable state on failure, treats model text as untrusted, and asks the model to preserve unknowns. The officer must verify the draft; prompts do not guarantee accuracy.
-- **A limited demo, not production identity:** Sessions and request limits live in memory in a single application process; a restart requires login again. The shared demo login does not represent actual officer roles, and the fictional-data policy is not automatic anonymization.
-- **No RAG or autonomous agent:** The demo's fixed sample cases are already held in SQLite, and the narrow task is to help review their recorded facts. A retrieval index or an agent with tools would add integration and failure modes without demonstrated value for this slice. This does not establish that retrieval would be unsuitable for a larger, verified reference corpus.
+- **A limited demo, not production identity:** Sessions and request limits live in memory in a single application process; a restart requires login again. A shared username and password are available, and optional Google sign-in can be configured separately. Neither represents actual officer roles, and the fictional-data policy is not automatic anonymization.
+- **No RAG or autonomous agent:** Fictional cases and their entered facts are held in SQLite. A retrieval index or an agent with tools would add integration and failure modes without demonstrated value for this slice. This does not establish that retrieval would be unsuitable for a larger, verified reference corpus.
 
 ## Run locally
 
@@ -65,6 +65,8 @@ uv run --locked python -m app.server
 ```
 
 Open <http://127.0.0.1:8000> and sign in with those values. `APP_PORT` changes the local port. `APP_DB_PATH` changes the database path; the default is `data/cases.sqlite3`. The server binds to loopback by default. The public demo uses HTTPS and persistent storage, but its shared login and in-memory limits are not a substitute for production identity controls or an independent security review.
+
+Google sign-in is optional and is hidden until `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI` are configured. The username/password login remains available. OAuth setup and real-account verification for the public deployment are pending; see [deployment instructions](deploy/README.md) for the callback and private configuration. The live demo may not yet include every change described in this checkout.
 
 ## Tests
 
@@ -89,5 +91,5 @@ Separately measure total elapsed time, including notice and hearing periods and 
 - Synthetic prototype only; no official integration, issued certificate, ownership determination or legal decision.
 - Officer-side RCCMS capabilities, current procedures and local legal applicability remain unverified.
 - Synthetic OpenAI calls succeeded at all three stages over the public route. One review-stage request returned unavailable before a later retry succeeded. Earlier checks also exposed a fabricated action and a language issue. Broader Hindi quality, consistency and cost remain unverified.
-- All reviewers share demo state and login. The VM must remain online; AI calls may incur charges. Do not commit credentials or enter real case data.
+- All reviewers share demo state. Google sign-in setup and real-account validation are pending; the shared username/password remains the reviewer fallback. The VM must remain online; AI calls may incur charges. Do not commit credentials or enter real case data.
 - Real-case use requires appropriate authority, privacy controls, a validated workflow, accurate current rules and an appropriate security assessment.

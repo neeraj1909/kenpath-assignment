@@ -10,7 +10,8 @@ const labels = {
   clear: 'स्थिति स्पष्ट — दर्ज', unclear: 'पुष्टि आवश्यक',
   created: 'काल्पनिक मामला जोड़ा', advance: 'अगले चरण पर भेजा', save: 'जाँच सहेजी',
   approve: 'स्वीकृति दर्ज', reject: 'अस्वीकृति दर्ज', return: 'भीतर की जाँच के लिए वापस',
-  return_for_correction: 'सुधार के लिए वापसी दर्ज', record_resubmission: 'जवाब प्राप्त होने की जानकारी दर्ज'
+  return_for_correction: 'सुधार के लिए वापसी दर्ज', record_resubmission: 'जवाब प्राप्त होने की जानकारी दर्ज',
+  record_comparison: 'मिलान पर टिप्पणी दर्ज'
 };
 let selected = null;
 let viewEpoch = 0;
@@ -18,6 +19,7 @@ let authEpoch = 0;
 let queueEpoch = 0;
 let resumeId = null;
 let busy = false;
+let newCaseDirty = false;
 const drafts = new Map();
 
 function el(tag, text, className) {
@@ -66,7 +68,12 @@ function showLogin(preserveDrafts = false) {
   queueEpoch += 1;
   resumeId = preserveDrafts ? selected : null;
   selected = null;
-  if (!preserveDrafts) drafts.clear();
+  if (!preserveDrafts) {
+    drafts.clear();
+    $('#new-case-form').reset();
+    $('#new-case-section').hidden = true;
+    newCaseDirty = false;
+  }
   $('#case-list').replaceChildren();
   $('#case-panel').replaceChildren(el('div', 'विवरण देखने के लिए कोई मामला चुनें।', 'empty'));
   $('#workspace').hidden = true;
@@ -126,7 +133,7 @@ function setBusy(value) {
     }
   }
 }
-function dirtyDrafts() { return [...drafts.values()].some((draft) => draft.dirty); }
+function dirtyDrafts() { return newCaseDirty || [...drafts.values()].some((draft) => draft.dirty || draft.comparisonDirty); }
 window.addEventListener('beforeunload', (event) => {
   if (dirtyDrafts()) {
     event.preventDefault();
@@ -135,14 +142,14 @@ window.addEventListener('beforeunload', (event) => {
 });
 function draftFor(item) {
   let draft = drafts.get(item.id);
-  if (draft && !draft.dirty && draft.version !== item.version) {
+  if (draft && !draft.dirty && !draft.comparisonDirty && draft.version !== item.version) {
     drafts.delete(item.id);
     draft = null;
   }
   if (!draft) {
     draft = {version: item.version, notes: item.field_notes || '', notice: item.notice_status,
       objection: item.objection, consolidation: item.consolidation, reason: '', dirty: false,
-      aiText: '', aiEdited: false};
+      aiText: '', aiEdited: false, comparisonNote: '', comparisonDirty: false};
     drafts.set(item.id, draft);
   }
   return draft;
@@ -162,9 +169,13 @@ async function loadCases() {
   showWorkspace();
   const list = $('#case-list');
   list.replaceChildren();
-  const pending = data.cases.filter((item) => !['approved', 'rejected'].includes(item.status));
-  const completed = data.cases.filter((item) => ['approved', 'rejected'].includes(item.status));
-  $('#case-count').textContent = `${pending.length} लंबित · ${completed.length} निर्णय`;
+  const allPending = data.cases.filter((item) => !['approved', 'rejected'].includes(item.status));
+  const allCompleted = data.cases.filter((item) => ['approved', 'rejected'].includes(item.status));
+  const stage = $('#stage-filter').value;
+  const visible = (item) => stage === 'all' || item.status === stage;
+  const pending = allPending.filter(visible);
+  const completed = allCompleted.filter(visible);
+  $('#case-count').textContent = `${allPending.length} लंबित · ${allCompleted.length} निर्णय`;
   for (const [title, cases] of [['लंबित मामले', pending], ['निर्णय दर्ज', completed]]) {
     const group = el('section', null, 'queue-group');
     group.append(el('h4', `${title} (${cases.length})`));
@@ -240,6 +251,62 @@ function renderCase(item, events) {
   addDatum(info, 'दर्ज चकबंदी स्थिति', pretty(item.consolidation));
   addDatum(info, 'ध्यान क्यों दें', item.priority);
   panel.append(info);
+  if ('deed_plot' in item || 'record_plot' in item) {
+    const comparison = block('दर्ज विवरण मिलान');
+    comparison.append(el('p', 'ये विवरण उपयोगकर्ता ने दर्ज किए हैं; सरकारी अभिलेख से सत्यापन नहीं हुआ है।', 'muted'));
+    const values = el('div', null, 'grid');
+    addDatum(values, 'विलेख में दर्ज गाटा', item.deed_plot);
+    addDatum(values, 'भूमि अभिलेख में दर्ज गाटा', item.record_plot);
+    addDatum(values, 'विक्रेता', item.seller);
+    addDatum(values, 'खरीदार', item.buyer);
+    addDatum(values, 'रजिस्ट्री संख्या', item.registration_reference);
+    addDatum(values, 'रजिस्ट्री दिनांक', item.registration_date);
+    const outcome = {match: 'दोनों दर्ज संख्याएँ एक जैसी हैं।', different: 'दर्ज संख्याएँ अलग हैं; अधिकारी जाँच करें।', unknown: 'मिलान के लिए जानकारी अधूरी है।'};
+    comparison.append(values, el('p', outcome[item.plot_comparison] || outcome.unknown, 'help'));
+    if (['intake', 'inquiry', 'review'].includes(item.status)) {
+      const note = field(comparison, 'comparison-note', 'मिलान पर अधिकारी की टिप्पणी', draft.comparisonNote, null, 2000);
+      const status = el('p', '', 'inline-status');
+      status.setAttribute('role', 'status');
+      status.setAttribute('aria-live', 'polite');
+      note.addEventListener('input', () => {
+        draft.comparisonNote = note.value;
+        draft.comparisonDirty = !!note.value;
+        status.textContent = 'टिप्पणी अभी सहेजी नहीं गई है।';
+      });
+      const save = button('मिलान पर टिप्पणी दर्ज करें', 'secondary', async () => {
+        if (busy) return;
+        if (!note.value.trim()) {
+          status.textContent = 'मिलान पर अपनी टिप्पणी लिखें।';
+          note.focus();
+          return;
+        }
+        if (draft.version !== item.version) {
+          status.textContent = 'मामला बदल गया है। पहले नीचे दिए गए बदलाव जाँचें।';
+          return;
+        }
+        setBusy(true);
+        status.textContent = 'टिप्पणी दर्ज हो रही है…';
+        try {
+          const data = await post(`/api/cases/${encodeURIComponent(item.id)}/transition`, {
+            version: item.version, action: 'record_comparison', reason: note.value.trim()
+          });
+          if (epoch !== viewEpoch || auth !== authEpoch) return;
+          draft.version = data.case.version;
+          draft.comparisonNote = '';
+          draft.comparisonDirty = false;
+          renderCase(data.case, data.events);
+          showMessage('मिलान पर टिप्पणी दर्ज हो गई।');
+          loadCases().catch((error) => showMessage(error.message));
+        } catch (error) {
+          if (epoch === viewEpoch && auth === authEpoch) {
+            status.textContent = error.status === 409 ? `${error.message} आपकी टिप्पणी सुरक्षित है; मामला फिर खोलें।` : error.message;
+          }
+        } finally { setBusy(false); }
+      });
+      comparison.append(save, status);
+    }
+    panel.append(comparison);
+  }
   panel.append(el('p', 'नोटिस का यह एक डेमो संकेत जारी करने, प्रकाशन, तामील या सुनवाई का अलग प्रमाण नहीं है। यह कानूनी अनुपालन का प्रमाण नहीं है।', 'muted help'));
   if (item.objection === 'present' || item.consolidation === 'unclear') {
     panel.append(el('p', 'दर्ज आपत्ति या चकबंदी की स्थिति की सक्षम अधिकारी से जाँच कराएँ। यह डेमो अधिकार-क्षेत्र तय नहीं करता।', 'warning'));
@@ -331,7 +398,7 @@ function renderCase(item, events) {
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
     const controls = [];
-    const mismatch = draft.dirty && draft.version !== item.version;
+    const mismatch = (draft.dirty || draft.comparisonDirty) && draft.version !== item.version;
     if (mismatch) {
       const warning = el('p', 'मामला बदल गया है। आपके बिना सहेजे बदलाव सुरक्षित हैं। ऊपर की नई सहेजी जानकारी से मिलाएँ; सही होने पर ही उन्हें नए रिकॉर्ड पर लागू करने की तैयारी करें।', 'warning');
       const accept = button('जाँच ली — इन बदलावों का उपयोग करें', 'secondary', () => {
@@ -380,6 +447,7 @@ function renderCase(item, events) {
         reason.focus();
         return;
       }
+      if (draft.comparisonDirty && !window.confirm('मिलान पर टिप्पणी अभी सहेजी नहीं गई है और हट जाएगी। क्या कार्यवाही जारी रखें?')) return;
       if (draft.aiEdited && !window.confirm('बदला हुआ AI मसौदा अपने आप सहेजा नहीं जाएगा। क्या कार्यवाही जारी रखें?')) return;
       const payload = {version: item.version, action};
       if (reason) payload.reason = reason.value.trim();
@@ -494,6 +562,52 @@ $('#refresh').addEventListener('click', async () => {
   try { if (!await loadCases()) return; if (selected !== null) await openCase(selected); showMessage('सूची ताज़ा हो गई।'); }
   catch (error) { showMessage(error.message); }
 });
+$('#stage-filter').addEventListener('change', () => {
+  loadCases().catch((error) => showMessage(error.message));
+});
+$('#open-case-form').addEventListener('click', () => {
+  if (busy) return;
+  $('#new-case-section').hidden = false;
+  $('#new-case-heading').focus();
+});
+$('#new-case-form').addEventListener('input', () => { newCaseDirty = true; });
+$('#cancel-case-form').addEventListener('click', () => {
+  if (busy || (newCaseDirty && !window.confirm('बिना सहेजी जानकारी हट जाएगी। क्या रद्द करना है?'))) return;
+  $('#new-case-form').reset();
+  $('#new-case-section').hidden = true;
+  $('#new-case-status').textContent = '';
+  newCaseDirty = false;
+  $('#open-case-form').focus();
+});
+$('#new-case-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (busy) return;
+  const form = event.currentTarget;
+  const values = Object.fromEntries(new FormData(form));
+  if (!values.deed_plot.trim() && !values.record_plot.trim()) {
+    $('#new-case-status').textContent = 'विलेख या भूमि अभिलेख में से कम से कम एक गाटा संख्या भरें।';
+    $('#new-deed-plot').focus();
+    return;
+  }
+  values.fictional_acknowledged = $('#new-fictional').checked;
+  const auth = authEpoch;
+  setBusy(true);
+  $('#new-case-status').textContent = 'मामला जोड़ा जा रहा है…';
+  let data;
+  try {
+    data = await post('/api/cases', values);
+    if (auth !== authEpoch) return;
+    form.reset();
+    newCaseDirty = false;
+    $('#new-case-section').hidden = true;
+    $('#new-case-status').textContent = '';
+  } catch (error) {
+    if (auth === authEpoch) $('#new-case-status').textContent = error.message;
+    return;
+  } finally { setBusy(false); }
+  showMessage('नया काल्पनिक मामला जोड़ा गया।');
+  await openCase(data.case.id, true, false);
+});
 $('#new-case').addEventListener('click', async () => {
   if (busy) return;
   setBusy(true);
@@ -505,6 +619,11 @@ $('#new-case').addEventListener('click', async () => {
   showMessage('नया काल्पनिक नमूना जोड़ा गया।');
   await openCase(data.case.id, true, false);
 });
+// Authentication configuration is public and the password form remains usable
+// if the optional provider is unconfigured or temporarily unavailable.
+fetch(root + '/api/auth/config').then((response) => response.ok ? response.json() : null)
+  .then((config) => { if (config && config.google_enabled === true) $('#google-login').hidden = false; })
+  .catch(() => {});
 loadCases().catch((error) => {
   if (error.status !== 401) showMessage(error.message);
 });

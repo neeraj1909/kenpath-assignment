@@ -4,9 +4,13 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
+from .comparison import compare_plot
 from .labels import CHECK_LABELS, STATUS_LABELS
 
 DEMO_CASE_LIMIT = 50
+SCHEMA_VERSION = 1
+CASE_SOURCE_FIELDS = ('seller', 'buyer', 'registration_reference', 'registration_date',
+                      'deed_plot', 'record_plot')
 
 HISTORY_LABELS = {
     'status': STATUS_LABELS,
@@ -68,6 +72,15 @@ def initialize(path):
                 created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
                 actor TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL
             )''')
+        version = db.execute('PRAGMA user_version').fetchone()[0]
+        if version > SCHEMA_VERSION:
+            raise RuntimeError('Database schema is newer than this application')
+        if version < 1:
+            # Existing cases have only a single plot, so the two source values
+            # must remain unknown until a worker supplies them explicitly.
+            for name in CASE_SOURCE_FIELDS:
+                db.execute(f'ALTER TABLE cases ADD COLUMN {name} TEXT')
+            db.execute(f'PRAGMA user_version = {SCHEMA_VERSION}')
         # Seed only a new database; deleting or changing cases must not recreate them.
         if new_database:
             for row in SEEDS:
@@ -81,8 +94,11 @@ def initialize(path):
 def case_dict(row):
     result = dict(row)
     result['documents'] = json.loads(result['documents'])
+    result['plot_comparison'] = compare_plot(result.get('deed_plot'), result.get('record_plot'))
     # Queue priority is a transparent demo heuristic, never a legal deadline.
     issues = []
+    if result['plot_comparison'] == 'different':
+        issues.append('गाटा संख्या में अंतर की जाँच आवश्यक')
     if result['objection'] == 'present':
         issues.append('आपत्ति दर्ज है')
     if result['consolidation'] == 'unclear':
@@ -139,6 +155,38 @@ def create_demo_case(db, actor):
                     json.dumps(seed[-1], ensure_ascii=False)))
         db.execute('INSERT INTO events(case_id,actor,action,detail) VALUES (?,?,?,?)',
                    (case_id, actor, 'created', initial_event_detail(seed)))
+        result = detail(db, case_id)
+        db.commit()
+        return result
+    except Exception:
+        db.rollback()
+        raise
+
+
+def create_case(db, actor, data):
+    """Append a validated fictional case and its initial event atomically.
+
+    The HTTP boundary validates the supplied fields and fictional-data notice.
+    Source-specific fields are retained separately; missing values stay unknown.
+    """
+    db.execute('BEGIN IMMEDIATE')
+    try:
+        if db.execute('SELECT COUNT(*) FROM cases').fetchone()[0] >= DEMO_CASE_LIMIT:
+            db.rollback()
+            return None
+        case_id = db.execute('SELECT COALESCE(MAX(id), 0) + 1 FROM cases').fetchone()[0]
+        values = [data.get(name) or None for name in CASE_SOURCE_FIELDS]
+        db.execute('''INSERT INTO cases (id,reference,applicant,village,plot,status,priority,
+                   notice_status,objection,consolidation,documents,seller,buyer,
+                   registration_reference,registration_date,deed_plot,record_plot)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+                   (case_id, f'प्रकरण डेमो {case_id:03d}', data['applicant'], data['village'],
+                    data.get('record_plot') or data.get('deed_plot') or '',
+                    'intake', 'सामान्य', 'unknown', 'unknown', 'unknown',
+                    '[]', *values))
+        db.execute('INSERT INTO events(case_id,actor,action,detail) VALUES (?,?,?,?)',
+                   (case_id, actor, 'created',
+                    'काल्पनिक मामला जोड़ा गया; नोटिस, आपत्ति और चकबंदी की स्थिति अज्ञात है।'))
         result = detail(db, case_id)
         db.commit()
         return result

@@ -39,6 +39,35 @@ a restart. Back up or delete demo data only deliberately.
    Systemd environment variables are accessible to sufficiently privileged
    processes on the VM; file permissions are not a complete secrets vault.
 
+   For optional Google sign-in, a Google Cloud project, OAuth consent-screen
+   configuration, and Web OAuth client are required. Register the exact public
+   callback `https://mutation.neeraj1909.dev/auth/google/callback` in the OAuth
+   client. Add the following to the same private environment file, replacing
+   placeholders locally:
+
+   ```dotenv
+   GOOGLE_CLIENT_ID=replace-with-google-client-id
+   GOOGLE_CLIENT_SECRET=replace-with-google-client-secret
+   GOOGLE_REDIRECT_URI=https://mutation.neeraj1909.dev/auth/google/callback
+   ```
+
+   Use the same HTTPS origin for `APP_ALLOWED_ORIGIN` and keep secure cookies
+   enabled. Local development may instead register and use
+   `http://127.0.0.1:8000/auth/google/callback`, with the corresponding local
+   allowed origin and port. The Google button stays hidden when configuration
+   is incomplete; the username/password option remains available. Google
+   sign-in is intended to admit any successfully authenticated Google account
+   to this shared demo. This does not establish government identity or roles.
+   Case contents are shared, and AI requests may incur charges. Use fictional
+   data only. Do not copy a client secret into the repository, logs or chat.
+
+   **Status:** Google Cloud project setup, consent configuration and a real
+   reviewer sign-in test are pending. Consult [Google's OpenID Connect
+   guidance](https://developers.google.com/identity/openid-connect/openid-connect)
+   for current setup and consent requirements. Verify the actual configured
+   consent screen and independent account access before promising reviewers
+   that Google sign-in works; retain the password fallback throughout.
+
 2. After HTTPS routing is established, install and start the unit:
 
    ```sh

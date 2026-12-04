@@ -72,6 +72,58 @@ class DemoCreationTest(unittest.TestCase):
         with patch.object(db, 'DEMO_CASE_LIMIT', 3):
             self.assertEqual(self.client.post('/api/demo/cases', json={}).status_code, 429)
 
+    def test_entered_cases_are_distinct_and_persist_with_unknowns(self):
+        cases = [
+            {'applicant': 'कल्पना', 'village': 'रामपुर', 'deed_plot': '142', 'record_plot': '143'},
+            {'applicant': 'काल्पनिक', 'village': 'सोनपुर', 'deed_plot': '21', 'seller': 'क'},
+        ]
+        with closing(db.connect(self.path)) as conn:
+            first, second = [db.create_case(conn, 'reviewer', case) for case in cases]
+        self.assertNotEqual(first['case']['id'], second['case']['id'])
+        self.assertEqual((first['case']['deed_plot'], first['case']['record_plot']), ('142', '143'))
+        self.assertEqual(first['case']['plot_comparison'], 'different')
+        self.assertIn('गाटा संख्या में अंतर', first['case']['priority'])
+        self.assertEqual(first['case']['plot'], '143')
+        self.assertIsNone(second['case']['record_plot'])
+        self.assertEqual(second['case']['plot_comparison'], 'unknown')
+        self.assertEqual(second['case']['plot'], '21')
+        self.assertEqual(first['events'][0]['actor'], 'reviewer')
+        db.initialize(self.path)
+        with closing(db.connect(self.path)) as conn:
+            self.assertEqual(db.detail(conn, first['case']['id']), first)
+
+    def test_entered_creation_rolls_back_if_event_fails(self):
+        with closing(db.connect(self.path)) as conn:
+            conn.execute("CREATE TRIGGER fail_event BEFORE INSERT ON events BEGIN SELECT RAISE(ABORT, 'no event'); END")
+            conn.commit()
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.create_case(conn, 'reviewer', {'applicant': 'नाम', 'village': 'ग्राम', 'deed_plot': '1'})
+            self.assertEqual(conn.execute('SELECT COUNT(*) FROM cases').fetchone()[0], 3)
+
+    def test_migration_of_legacy_database_preserves_case_and_history(self):
+        legacy = os.path.join(self.temp.name, 'legacy.sqlite3')
+        with sqlite3.connect(legacy) as conn:
+            conn.execute('''CREATE TABLE cases (id INTEGER PRIMARY KEY, reference TEXT NOT NULL,
+                applicant TEXT NOT NULL, village TEXT NOT NULL, plot TEXT NOT NULL, status TEXT NOT NULL,
+                priority TEXT NOT NULL, notice_status TEXT NOT NULL, objection TEXT NOT NULL,
+                consolidation TEXT NOT NULL, documents TEXT NOT NULL, field_notes TEXT NOT NULL DEFAULT '',
+                version INTEGER NOT NULL DEFAULT 0)''')
+            conn.execute('''CREATE TABLE events (id INTEGER PRIMARY KEY, case_id INTEGER NOT NULL REFERENCES cases(id),
+                created_at TEXT NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL)''')
+            conn.execute("INSERT INTO cases VALUES (1,'old','नाम','ग्राम','142','intake','सामान्य','unknown','unknown','unknown','[]','',0)")
+            conn.execute("INSERT INTO events VALUES (1,1,'2026-01-01','डेमो','created','पुरानी घटना')")
+        db.initialize(legacy)
+        db.initialize(legacy)
+        with closing(db.connect(legacy)) as conn:
+            result = db.detail(conn, 1)
+            self.assertEqual(result['case']['plot'], '142')
+            self.assertIsNone(result['case']['deed_plot'])
+            self.assertIsNone(result['case']['record_plot'])
+            self.assertEqual(result['case']['plot_comparison'], 'unknown')
+            self.assertEqual(result['events'][0]['detail'], 'पुरानी घटना')
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], db.SCHEMA_VERSION)
+            self.assertEqual(conn.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
+
 
 if __name__ == '__main__':
     unittest.main()
