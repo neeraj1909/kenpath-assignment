@@ -66,7 +66,7 @@ uv run --locked python -m app.server
 
 Open <http://127.0.0.1:8000> and sign in with those values. `APP_PORT` changes the local port. `APP_DB_PATH` changes the database path; the default is `data/cases.sqlite3`. The server binds to loopback by default. The public demo uses HTTPS and persistent storage, but its shared login and in-memory limits are not a substitute for production identity controls or an independent security review.
 
-Google sign-in is optional and is hidden until `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI` are configured. The username/password login remains available. OAuth setup and real-account verification for the public deployment are pending; see [deployment instructions](deploy/README.md) for the callback and private configuration. The live demo may not yet include every change described in this checkout.
+Google sign-in is optional and is hidden until `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI` are configured. The public demo supports Google sign-in and retains the username/password option. One real Google account has been tested; a second independent account has not. See [deployment instructions](deploy/README.md) for the callback and private configuration.
 
 ## Tests
 
@@ -91,5 +91,5 @@ Separately measure total elapsed time, including notice and hearing periods and 
 - Synthetic prototype only; no official integration, issued certificate, ownership determination or legal decision.
 - Officer-side RCCMS capabilities, current procedures and local legal applicability remain unverified.
 - Synthetic OpenAI calls succeeded at all three stages over the public route. One review-stage request returned unavailable before a later retry succeeded. Earlier checks also exposed a fabricated action and a language issue. Broader Hindi quality, consistency and cost remain unverified.
-- All reviewers share demo state. Google sign-in setup and real-account validation are pending; the shared username/password remains the reviewer fallback. The VM must remain online; AI calls may incur charges. Do not commit credentials or enter real case data.
+- All reviewers share demo state. Google sign-in has been tested with one account, and the shared username/password remains the reviewer fallback. The VM must remain online; AI calls may incur charges. Do not commit credentials or enter real case data.
 - Real-case use requires appropriate authority, privacy controls, a validated workflow, accurate current rules and an appropriate security assessment.

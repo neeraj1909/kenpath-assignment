@@ -61,8 +61,9 @@ a restart. Back up or delete demo data only deliberately.
    Case contents are shared, and AI requests may incur charges. Use fictional
    data only. Do not copy a client secret into the repository, logs or chat.
 
-   **Status:** Google Cloud project setup, consent configuration and a real
-   reviewer sign-in test are pending. Consult [Google's OpenID Connect
+   **Status:** The public demo's Google Cloud client is configured for an
+   external audience, and one Google account successfully signed in. A second
+   independent account has not been tested. Consult [Google's OpenID Connect
    guidance](https://developers.google.com/identity/openid-connect/openid-connect)
    for current setup and consent requirements. Verify the actual configured
    consent screen and independent account access before promising reviewers
