@@ -345,6 +345,20 @@ async def assistance(case_id: CaseId, request: Request):
     stage = data.get('stage')
     if stage != result['case']['status'] or stage not in ('intake', 'inquiry', 'review'):
         return error(400, 'वर्तमान चरण चुनें।')
+    question = data.get('question', '')
+    history = data.get('history', [])
+    if (set(data) - {'stage', 'question', 'history'} or not isinstance(question, str)
+            or len(question) > 1500 or not isinstance(history, list) or len(history) > 6
+            or (not question.strip() and ('question' in data or history))):
+        return error(400, 'प्रश्न या बातचीत सही नहीं है।')
+    for index, message in enumerate(history):
+        if (not isinstance(message, dict) or set(message) != {'role', 'text'}
+                or message['role'] != ('user' if index % 2 == 0 else 'assistant')
+                or not isinstance(message['text'], str) or not message['text'].strip()
+                or len(message['text']) > 1500):
+            return error(400, 'प्रश्न या बातचीत सही नहीं है।')
+    if len(history) % 2:
+        return error(400, 'प्रश्न या बातचीत सही नहीं है।')
     now = time.monotonic()
     while ASSIST_REQUESTS and now - ASSIST_REQUESTS[0] >= ASSIST_WINDOW_SECONDS:
         ASSIST_REQUESTS.popleft()
@@ -353,7 +367,10 @@ async def assistance(case_id: CaseId, request: Request):
     ASSIST_REQUESTS.append(now)
     ASSIST_ACTIVE += 1
     try:
-        draft = await run_in_threadpool(ai.assist, result['case'], stage)
+        if question:
+            draft = await run_in_threadpool(ai.assist, result['case'], stage, question.strip(), history)
+        else:
+            draft = await run_in_threadpool(ai.assist, result['case'], stage)
         with closing(db.connect(app.state.db_path)) as conn:
             current = conn.execute('SELECT version FROM cases WHERE id=?', (case_id,)).fetchone()
         if current is None or current['version'] != result['case']['version']:

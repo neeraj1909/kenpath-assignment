@@ -331,17 +331,17 @@ function renderCase(item, events) {
   const isActive = ['intake', 'inquiry', 'review'].includes(item.status);
   if (isActive) {
     const ai = block('AI सहायता');
-    ai.append(el('p', 'AI केवल सहेजी गई चुनी हुई जानकारी देखता है, बिना सहेजे बदलाव या इतिहास नहीं। मसौदे के तथ्य स्रोत से जाँचें; निर्णय अधिकारी का है।', 'muted'));
+    ai.append(el('p', 'AI केवल सहेजी गई चुनी हुई जानकारी देखता है, बिना सहेजे बदलाव या इतिहास नहीं। ड्राफ्ट के तथ्य स्रोत से जाँचें; निर्णय अधिकारी का है।', 'muted'));
     const assistStatus = el('p', '', 'inline-status');
     assistStatus.setAttribute('role', 'status');
     assistStatus.setAttribute('aria-live', 'polite');
-    const resultLabel = el('label', 'AI का मसौदा — जाँचें और बदलें');
+    const resultLabel = el('label', 'AI का ड्राफ्ट — जाँचें और बदलें');
     resultLabel.htmlFor = 'ai-draft';
     resultLabel.hidden = true;
     const result = el('textarea', null, 'ai-result');
     result.id = 'ai-draft';
     result.hidden = true;
-    const resultNotice = el('p', 'मसौदा अपने आप सेव नहीं होता। जाँची हुई बात आवश्यक हो तो जाँच टिप्पणी में लिखें।', 'muted');
+    const resultNotice = el('p', 'ड्राफ्ट अपने आप सेव नहीं होता। जाँची हुई बात आवश्यक हो तो जाँच टिप्पणी में लिखें।', 'muted');
     resultNotice.hidden = true;
     if (draft.aiText) {
       result.value = draft.aiText;
@@ -356,14 +356,14 @@ function renderCase(item, events) {
     });
     const assist = button('इस चरण में AI सहायता लें', 'secondary', async () => {
       if (busy) return;
-      if (draft.aiEdited && !window.confirm('बदला हुआ AI मसौदा हट जाएगा। क्या नया मसौदा लें?')) return;
+      if (draft.aiEdited && !window.confirm('बदला हुआ AI ड्राफ्ट हट जाएगा। क्या नया ड्राफ्ट लें?')) return;
       assist.disabled = true;
       result.disabled = true;
       assistStatus.textContent = draft.dirty && item.status === 'inquiry' ? 'बिना सहेजे बदलाव AI को नहीं भेजे जाएँगे। सहायता तैयार हो रही है…' : 'सहायता तैयार हो रही है…';
       try {
         const data = await post(`/api/cases/${encodeURIComponent(item.id)}/assist`, {stage: item.status});
         if (epoch !== viewEpoch || auth !== authEpoch) return;
-        assistStatus.textContent = (data.message || '') + (!data.available && !result.hidden ? ' नीचे पहले का मसौदा है।' : '');
+        assistStatus.textContent = (data.message || '') + (!data.available && !result.hidden ? ' नीचे पहले का ड्राफ्ट है।' : '');
         if (data.available) {
           result.hidden = false;
           resultLabel.hidden = false;
@@ -374,7 +374,7 @@ function renderCase(item, events) {
         }
       } catch (error) {
         if (epoch === viewEpoch && auth === authEpoch) {
-          assistStatus.textContent = error.message + (!result.hidden ? ' नीचे पहले का मसौदा है; उसे दोबारा जाँचें।' : '');
+          assistStatus.textContent = error.message + (!result.hidden ? ' नीचे पहले का ड्राफ्ट है; उसे दोबारा जाँचें।' : '');
         }
       } finally {
         if (epoch === viewEpoch && auth === authEpoch) {
@@ -389,6 +389,56 @@ function renderCase(item, events) {
       }
     });
     ai.append(assist, assistStatus, resultLabel, result, resultNotice);
+    const chatKey = `${item.status}:${item.version}`;
+    if (draft.chatKey !== chatKey) {
+      draft.chatKey = chatKey;
+      draft.chat = [];
+      draft.chatQuestion = '';
+    }
+    const chatHeading = el('h4', 'AI से सवाल पूछें');
+    const chatHelp = el('p', 'केवल काल्पनिक जानकारी लिखें। बातचीत इसी टैब में है और सेव नहीं होती; चुने हुए सहेजे तथ्य और बातचीत AI सेवा को भेजे जाते हैं। हर उत्तर जाँचें।', 'muted');
+    const chatLog = el('div', null, 'ai-chat');
+    chatLog.setAttribute('aria-live', 'polite');
+    const drawChat = () => {
+      chatLog.replaceChildren();
+      for (const message of draft.chat) {
+        const row = el('div', null, 'datum');
+        row.append(el('strong', message.role === 'user' ? 'आप' : 'AI'), el('p', message.text));
+        chatLog.append(row);
+      }
+    };
+    drawChat();
+    const questionBox = el('div');
+    const question = field(questionBox, 'ai-question', 'आपका सवाल', draft.chatQuestion, null, 1500);
+    question.addEventListener('input', () => { draft.chatQuestion = question.value; });
+    const chatStatus = el('p', '', 'inline-status');
+    chatStatus.setAttribute('role', 'status');
+    const ask = button('सवाल भेजें', 'secondary', async () => {
+      const text = question.value.trim();
+      if (!text || busy) { if (!text) chatStatus.textContent = 'पहले अपना सवाल लिखें।'; return; }
+      ask.disabled = true;
+      question.disabled = true;
+      chatStatus.textContent = 'AI जवाब तैयार कर रहा है…';
+      try {
+        const data = await post(`/api/cases/${encodeURIComponent(item.id)}/assist`, {
+          stage: item.status, question: text,
+          history: draft.chat.slice(-6).map((message) => ({...message, text: message.text.slice(0, 1500)}))
+        });
+        if (epoch !== viewEpoch || auth !== authEpoch || draft.chatKey !== chatKey) return;
+        if (!data.available) { chatStatus.textContent = data.message; return; }
+        draft.chat.push({role: 'user', text}, {role: 'assistant', text: data.text});
+        draft.chat = draft.chat.slice(-6);
+        draft.chatQuestion = '';
+        question.value = '';
+        drawChat();
+        chatStatus.textContent = 'उत्तर की जानकारी जाँचें।';
+      } catch (error) {
+        if (epoch === viewEpoch && auth === authEpoch) chatStatus.textContent = error.message;
+      } finally {
+        if (epoch === viewEpoch && auth === authEpoch) { ask.disabled = false; question.disabled = false; }
+      }
+    });
+    ai.append(chatHeading, chatHelp, chatLog, questionBox, ask, chatStatus);
     panel.append(ai);
   }
   if (isActive || item.status === 'returned_correction') {
@@ -448,7 +498,7 @@ function renderCase(item, events) {
         return;
       }
       if (draft.comparisonDirty && !window.confirm('मिलान पर टिप्पणी अभी सहेजी नहीं गई है और हट जाएगी। क्या कार्यवाही जारी रखें?')) return;
-      if (draft.aiEdited && !window.confirm('बदला हुआ AI मसौदा अपने आप सहेजा नहीं जाएगा। क्या कार्यवाही जारी रखें?')) return;
+      if (draft.aiEdited && !window.confirm('बदला हुआ AI ड्राफ्ट अपने आप सहेजा नहीं जाएगा। क्या कार्यवाही जारी रखें?')) return;
       const payload = {version: item.version, action};
       if (reason) payload.reason = reason.value.trim();
       if (item.status === 'inquiry') Object.assign(payload, {field_notes: notes.value, notice_status: notice.value,
