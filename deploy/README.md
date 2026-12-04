@@ -74,3 +74,25 @@ HTTPS are configured. Follow [Cloudflare's Quick Tunnel guide](https://developer
 and the service provider's current terms and limits. Check hostname and TLS,
 login, all three stages, real AI assistance, decisions, history, and persistence
 across restart through the actual public URL before calling the demo ready.
+
+## Named Cloudflare tunnel
+
+The optional `namantaran-tunnel.service` runs the host's `cloudflared` using a
+private token file at `~/.config/namantaran-sahayak/tunnel.token`. It does not
+contain the token in the unit or command arguments. Keep that file mode `600`
+and its directory mode `700`, and never commit or share the token. Set up the
+published route and confirm the Cloudflare zone is active before relying on a
+public link. A leaked token must be rotated and existing replicas disconnected.
+
+Install the service after obtaining the token privately:
+
+```sh
+cp deploy/namantaran-tunnel.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now namantaran-tunnel.service
+systemctl --user status namantaran-tunnel.service
+```
+
+A tunnel does not add authentication. Test the app's login and rate limits
+through the actual HTTPS route. User services depend on the VM and host staying
+awake; sessions are lost after an application restart.
