@@ -212,7 +212,7 @@ def auth_config():
 def google_start():
     result = google_auth.start()
     if not result:
-        return error(503, 'Google प्रवेश अभी उपलब्ध नहीं है। पासवर्ड का उपयोग करें।')
+        return error(503, 'Google लॉग इन अभी उपलब्ध नहीं है। पासवर्ड का उपयोग करें।')
     browser, url = result
     response = RedirectResponse(url, status_code=302)
     response.set_cookie(google_auth.COOKIE, browser, httponly=True, samesite='lax',
@@ -225,14 +225,14 @@ def google_start():
 async def google_callback(request: Request):
     entry = google_auth.consume(request.cookies.get(google_auth.COOKIE), request.query_params.get('state'))
     if not entry or request.query_params.get('error') or not request.query_params.get('code'):
-        response = error(400, 'Google प्रवेश पूरा नहीं हुआ। फिर प्रयास करें या पासवर्ड का उपयोग करें।')
+        response = error(400, 'Google लॉग इन पूरा नहीं हुआ। फिर प्रयास करें या पासवर्ड का उपयोग करें।')
     else:
         verified = await google_auth.exchange(request.query_params['code'], entry)
         # A session-scoped label avoids exposing a stable Google ID in the
         # shared demo's case history.
         actor = 'Google-' + secrets.token_hex(4)
         response = (create_session(request, actor, RedirectResponse('/', status_code=303)) if verified else
-                    error(401, 'Google प्रवेश सत्यापित नहीं हुआ। पासवर्ड का उपयोग करें।'))
+                    error(401, 'Google लॉग इन सत्यापित नहीं हुआ। पासवर्ड का उपयोग करें।'))
     response.delete_cookie(google_auth.COOKIE, path='/auth/google/callback', httponly=True,
                            samesite='lax', secure=os.getenv('APP_COOKIE_SECURE') == '1')
     return response

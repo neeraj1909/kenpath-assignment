@@ -16,14 +16,14 @@
     <div class="notice"><strong>केवल काल्पनिक डेमो।</strong> असली आवेदक या भूमि की जानकारी न लिखें। यह सरकारी पोर्टल से जुड़ा नहीं है, न ही आदेश जारी करता या खतौनी बदलता है। नामांतरण से स्वामित्व सिद्ध नहीं होता।</div>
     <div id="message" role="status" aria-live="polite"></div>
     <section id="login-view" class="login card" aria-labelledby="login-heading">
-      <p class="eyebrow">अधिकारी डेमो</p><h2 id="login-heading">कार्यस्थल में प्रवेश</h2>
+      <p class="eyebrow">अधिकारी डेमो</p><h2 id="login-heading">लॉग इन करें</h2>
       <p class="muted">पंजीकृत विक्रय के मामलों की जाँच और समीक्षा का अभ्यास करें।</p>
       <form id="login-form">
         <label for="username">उपयोगकर्ता नाम</label><input id="username" name="username" autocomplete="username" required>
         <label for="password">पासवर्ड</label><input id="password" name="password" type="password" autocomplete="current-password" required>
-        <button type="submit">प्रवेश करें</button>
+        <button type="submit">लॉग इन करें</button>
       </form>
-      <a id="google-login" class="google-login secondary" href="{{ root_path }}/auth/google/start" hidden>Google से प्रवेश करें</a>
+      <a id="google-login" class="google-login secondary" href="{{ root_path }}/auth/google/start" hidden>Google से लॉग इन करें</a>
     </section>
     <section id="workspace" hidden>
       <div class="workspace-heading"><div><p class="eyebrow">मामलों की सूची</p><h2>कार्य सूची</h2><p class="muted">दर्ज चिंता वाले मामले पहले हैं। यह डेमो प्राथमिकता है, कानूनी समय-सीमा नहीं।</p></div><div class="heading-actions"><button id="open-case-form" type="button">नया काल्पनिक मामला</button><button id="new-case" class="secondary" type="button">काल्पनिक नमूना जोड़ें</button><button id="refresh" class="secondary" type="button">सूची ताज़ा करें</button></div></div>

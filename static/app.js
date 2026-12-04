@@ -105,7 +105,7 @@ async function request(path, options = {}, isCurrent = () => true) {
       if (response.status === 401 && epoch === authEpoch && path !== '/api/login' && isCurrent()) {
         const wasLoggedIn = !$('#workspace').hidden;
         showLogin(wasLoggedIn);
-        showMessage(wasLoggedIn ? 'सत्र समाप्त हुआ। फिर से प्रवेश करें; इस टैब में आपके बिना सहेजे बदलाव सुरक्षित हैं।' : '');
+        showMessage(wasLoggedIn ? 'सत्र समाप्त हुआ। फिर से लॉग इन करें; इस टैब में आपके बिना सहेजे बदलाव सुरक्षित हैं।' : '');
         authHandled = true;
       }
       const error = new Error(data.error || 'अनुरोध पूरा नहीं हुआ।');
