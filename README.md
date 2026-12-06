@@ -4,9 +4,19 @@ A Hindi-first **demonstration** of an officer's review of a registered-sale land
 
 The reviewer demo is available at [mutation.neeraj1909.dev](https://mutation.neeraj1909.dev/). Reviewer credentials are provided separately. The demo runs on an Ubuntu VM, so availability depends on the VM and its network connection.
 
-## Why this problem 
+## Try the demo
+
+1. Log in using the supplied username and password or Google sign-in. All reviewers use the same shared workspace, so changes are visible to others. Use fictional information only.
+2. Select a case from **कार्य सूची** to see its priority and details. To start a fresh example, use **काल्पनिक नमूना जोड़ें** or **नया काल्पनिक मामला**.
+3. In **आवेदन जाँच**, use **इस चरण में AI सहायता लें** or ask a follow-up under **AI से सवाल पूछें**; check the response against the case. Choose **जाँच के लिए आगे भेजें** to move to inquiry.
+4. In **जाँच और नोटिस**, record the fictional inquiry, notice, objection and चकबंदी details, then choose **समीक्षा के लिए आगे भेजें**. AI assistance and follow-up questions are available here and in the review stage as well.
+5. In **अधिकारी समीक्षा**, enter a reason and choose an action. Approval or rejection requires the demo's notice check to be recorded, objection to be absent or resolved, and चकबंदी status to be clear. You can also return the case. Read **कार्यवाही का इतिहास** to see recorded actions and reasons.
+
+## Why this problem
 
 The existing UP process already has digital features. Its [online mutation guide](https://vaad.up.gov.in/pdf/online_mutation_manual.pdf) describes registered-deed lookup and registration of a case in the tehsildar's court. The proposed opportunity is to help an officer compare recorded evidence, notice and objection information and the next action in one place. **This is a hypothesis:** we have not inspected the authenticated officer interface or interviewed an officer, and cannot claim these capabilities are missing or that the prototype improves on the existing system. See the [research report](research/namantaran-sahayak-report.md) for sources and their limitations.
+
+The intended users are revenue staff who examine registered-sale mutation cases, including field workers gathering information and the competent officer reviewing it. Applicants seeking an updated land record depend on that process; any effect on their waiting time remains unmeasured.
 
 The scope is a registered-sale case. Inheritance follows a different route, and unclear or active चकबंदी may require specialist attention. A mutation record does not itself confer ownership. The [current-source check](research/current-rules-check.md) records an India Code compilation listing amendments through UP Act 10 of 2026; the compilation's completeness and the current text of Rules 34–35 remain unverified. Current local procedures and legal rules need confirmation before any real-world use.
 
@@ -20,7 +30,7 @@ The demo presents an explainable queue and a case history. The queue's priority 
 
 The interface distinguishes returning a case internally to inquiry from recording a return for applicant correction. In the latter path, staff can record that a response was received and return the case to inquiry. The demo does not notify applicants, receive submissions or transfer documents. Documents do not change automatically after a response is recorded; staff must reconsider the checks and can record fictional correction details in inquiry notes.
 
-The demo uses safeguards for unknown or exceptional cases and keeps the reasoned transitions in the case history. It simplifies field-worker and decision-maker roles into one shared demo account. In an actual case, the competent officer, not necessarily the field worker, makes the decision. For this demonstration, unresolved notice, objection or चकबंदी checks prevent approval or rejection; this conservative guard is **not** a statement that all contested cases must be handled that way under law. The backend can record an objection as resolved with a reason or a new inquiry note, without erasing its earlier presence. Escalation and jurisdiction require human review. The workflow is not a legal procedure guide, and existing notice and hearing requirements must not be bypassed to save time.
+The demo uses safeguards for unknown or exceptional cases and keeps the reasoned transitions in the case history. Password and Google sign-ins access one shared workspace; the demo does not distinguish field-worker and decision-maker roles. In an actual case, the competent officer, not necessarily the field worker, makes the decision. For this demonstration, unresolved notice, objection or चकबंदी checks prevent approval or rejection; this conservative guard is **not** a statement that all contested cases must be handled that way under law. The backend can record an objection as resolved with a reason or a new inquiry note, without erasing its earlier presence. Escalation and jurisdiction require human review. The workflow is not a legal procedure guide, and existing notice and hearing requirements must not be bypassed to save time.
 
 The single notice-status field is a coarse demo check: it does not separately establish issuance, publication, service or hearing, and is not proof of legal compliance. The correction-and-resubmission path is a prototype interaction, not a verified description of the official portal's procedure.
 
