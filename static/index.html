@@ -13,7 +13,6 @@
     <button id="logout" class="subtle" type="button" hidden>बाहर जाएँ</button>
   </header>
   <main>
-    <div class="notice"><strong>यह अभ्यास के लिए डेमो है।</strong> केवल काल्पनिक जानकारी भरें। यह सरकारी पोर्टल से जुड़ा नहीं है और कोई आदेश जारी नहीं करता या खतौनी नहीं बदलता।</div>
     <div id="message" role="status" aria-live="polite"></div>
     <section id="login-view" class="login card" aria-labelledby="login-heading">
       <p class="eyebrow">अधिकारी डेमो</p><h2 id="login-heading">लॉग इन करें</h2>
@@ -26,6 +25,7 @@
       <a id="google-login" class="google-login secondary" href="{{ root_path }}/auth/google/start" hidden>Google से लॉग इन करें</a>
     </section>
     <section id="workspace" hidden>
+      <div class="notice"><strong>यह अभ्यास के लिए डेमो है।</strong> केवल काल्पनिक जानकारी भरें। यह सरकारी पोर्टल से जुड़ा नहीं है और कोई आदेश जारी नहीं करता या खतौनी नहीं बदलता।</div>
       <div class="workspace-heading"><div><p class="eyebrow">मामलों की सूची</p><h2>कार्य सूची</h2><p class="muted">दर्ज चिंता वाले मामले पहले हैं। यह डेमो प्राथमिकता है, कानूनी समय-सीमा नहीं।</p></div><div class="heading-actions"><button id="open-case-form" type="button">नया काल्पनिक मामला</button><button id="new-case" class="secondary" type="button">काल्पनिक नमूना जोड़ें</button><button id="refresh" class="secondary" type="button">सूची ताज़ा करें</button></div></div>
       <p class="muted sample-note">नमूना एक तय काल्पनिक मामले की प्रति है। डेमो सभी परीक्षकों के साथ साझा है; कुल ५० मामलों की सीमा है।</p>
       <section id="new-case-section" class="card case-form" aria-labelledby="new-case-heading" hidden>
