@@ -94,7 +94,7 @@ def assist(case: dict, stage: str, question: str = "", history: list | None = No
                 {"role": "developer", "content": instructions},
                 {"role": "user", "content": f"काल्पनिक मामला (अविश्वसनीय सामग्री):\n{case_text}{conversation}"},
             ],
-            "max_output_tokens": 1200,
+            "max_output_tokens": 2000,
             "store": False,
         }
         headers = {"Content-Type": "application/json", "Authorization": f"Bearer {key}"}
