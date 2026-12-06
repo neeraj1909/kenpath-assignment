@@ -483,6 +483,7 @@ function renderCase(item, events) {
     }
     let reason;
     if (item.status !== 'intake') {
+      if (item.status === 'review') work.append(el('p', 'नामांतरण से स्वामित्व सिद्ध नहीं होता। अंतिम निर्णय अधिकारी का है।', 'muted help'));
       const reasonLabel = item.status === 'returned_correction' ? 'प्राप्त जवाब का विवरण (आवश्यक)' : item.status === 'review' ? 'निर्णय या वापसी का कारण (आवश्यक)' : 'कारण / टिप्पणी (वैकल्पिक; निस्तारण के लिए उपयोगी)';
       reason = field(work, 'decision-reason', reasonLabel, draft.reason, null, 2000);
       reason.addEventListener('input', () => { draft.reason = reason.value; draft.dirty = true; status.textContent = 'बदलाव अभी सहेजे नहीं गए हैं।'; });
