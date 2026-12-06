@@ -84,7 +84,7 @@ def start():
                 "client_id": settings[0],
                 "redirect_uri": settings[2],
                 "response_type": "code",
-            "scope": "openid email",
+                "scope": "openid email",
                 "state": state,
                 "nonce": nonce,
                 "code_challenge": challenge,

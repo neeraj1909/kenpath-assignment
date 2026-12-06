@@ -24,11 +24,22 @@ class DynamicCaseAITest(unittest.TestCase):
             "version": 2,
         }
         original = copy.deepcopy(case)
-        response = {"status": "completed", "output": [{"type": "message", "content": [
-            {"type": "output_text", "text": "गाटा का अंतर जाँचें।"}]}]}
-        with patch.dict(os.environ, {"MUTATION_OPENAI_API_KEY": "test-key"}, clear=True), patch(
-            "urllib.request.OpenerDirector.open", return_value=io.BytesIO(json.dumps(response).encode())
-        ) as opened:
+        response = {
+            "status": "completed",
+            "output": [
+                {
+                    "type": "message",
+                    "content": [{"type": "output_text", "text": "गाटा का अंतर जाँचें।"}],
+                }
+            ],
+        }
+        with (
+            patch.dict(os.environ, {"MUTATION_OPENAI_API_KEY": "test-key"}, clear=True),
+            patch(
+                "urllib.request.OpenerDirector.open",
+                return_value=io.BytesIO(json.dumps(response).encode()),
+            ) as opened,
+        ):
             self.assertTrue(ai.assist(case, "intake")["available"])
         body = json.loads(opened.call_args.args[0].data)
         instruction = body["input"][0]["content"]

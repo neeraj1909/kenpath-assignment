@@ -20,35 +20,56 @@ class StaleAIDraftTest(unittest.TestCase):
         def delayed_assistance(case, stage):
             started.set()
             if not release.wait(timeout=5):
-                raise TimeoutError('test did not release AI request')
-            return {'available': True, 'text': 'पुराना मसौदा', 'message': 'मसौदा'}
+                raise TimeoutError("test did not release AI request")
+            return {"available": True, "text": "पुराना मसौदा", "message": "मसौदा"}
 
-        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {
-            'APP_USERNAME': 'reviewer',
-            'APP_PASSWORD': 'temporary-test-password',
-            'APP_DB_PATH': os.path.join(directory, 'demo.sqlite'),
-            'MUTATION_OPENAI_API_KEY': '',
-            'MUTATION_OLLAMA_MODEL': '',
-        }), patch.object(server.ai, 'assist', side_effect=delayed_assistance), TestClient(server.app) as client:
-            self.assertEqual(client.post('/api/login', json={
-                'username': 'reviewer', 'password': 'temporary-test-password'
-            }).status_code, 200)
-            before = client.get('/api/cases/1').json()
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.dict(
+                os.environ,
+                {
+                    "APP_USERNAME": "reviewer",
+                    "APP_PASSWORD": "temporary-test-password",
+                    "APP_DB_PATH": os.path.join(directory, "demo.sqlite"),
+                    "MUTATION_OPENAI_API_KEY": "",
+                    "MUTATION_OLLAMA_MODEL": "",
+                },
+            ),
+            patch.object(server.ai, "assist", side_effect=delayed_assistance),
+            TestClient(server.app) as client,
+        ):
+            self.assertEqual(
+                client.post(
+                    "/api/login",
+                    json={
+                        "username": "reviewer",
+                        "password": "temporary-test-password",
+                    },
+                ).status_code,
+                200,
+            )
+            before = client.get("/api/cases/1").json()
             with ThreadPoolExecutor(max_workers=1) as pool:
-                future = pool.submit(client.post, '/api/cases/1/assist', json={'stage': 'intake'})
+                future = pool.submit(
+                    client.post, "/api/cases/1/assist", json={"stage": "intake"}
+                )
                 try:
                     self.assertTrue(started.wait(timeout=5))
-                    changed = client.post('/api/cases/1/transition', json={
-                        'version': before['case']['version'], 'action': 'advance'
-                    })
+                    changed = client.post(
+                        "/api/cases/1/transition",
+                        json={
+                            "version": before["case"]["version"],
+                            "action": "advance",
+                        },
+                    )
                     self.assertEqual(changed.status_code, 200)
                 finally:
                     release.set()
                 response = future.result(timeout=5)
             self.assertEqual(response.status_code, 409)
-            self.assertNotIn('text', response.json())
-            self.assertEqual(client.get('/api/cases/1').json(), changed.json())
+            self.assertNotIn("text", response.json())
+            self.assertEqual(client.get("/api/cases/1").json(), changed.json())
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

@@ -6,8 +6,8 @@ def compare_plot(deed_plot: str | None, record_plot: str | None) -> str:
 
     This comparison does not verify either source or establish ownership.
     """
-    deed = ' '.join((deed_plot or '').split())
-    record = ' '.join((record_plot or '').split())
+    deed = " ".join((deed_plot or "").split())
+    record = " ".join((record_plot or "").split())
     if not deed or not record:
-        return 'unknown'
-    return 'match' if deed == record else 'different'
+        return "unknown"
+    return "match" if deed == record else "different"
